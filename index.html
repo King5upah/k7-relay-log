@@ -97,9 +97,24 @@
   @keyframes blink{50%{opacity:0}}
   .prompt{color:var(--p)}
   a{color:var(--amber)}
+  /* language toggle */
+  .langbar{position:fixed;top:10px;right:12px;z-index:20;font-size:12px;
+    display:flex;gap:6px;align-items:center;}
+  .langlabel{color:var(--p-dim);text-shadow:none;letter-spacing:1px;}
+  .langbtn{font-family:inherit;font-size:12px;background:rgba(2,6,4,.7);
+    color:var(--p-dim);border:1px solid var(--p-dim);padding:3px 9px;
+    cursor:pointer;text-shadow:none;letter-spacing:1px;}
+  .langbtn:hover{color:var(--p);border-color:var(--p);}
+  .langbtn.on{color:var(--bg);background:var(--p);border-color:var(--p);
+    box-shadow:0 0 8px var(--p);}
 </style>
 </head>
 <body>
+<div class="langbar">
+  <span class="langlabel">LANG</span>
+  <button id="lang-en" class="langbtn" type="button">EN</button>
+  <button id="lang-es" class="langbtn" type="button">ES</button>
+</div>
 <div class="crt">
   <div class="banner">
     <div class="row"><b>ARTEMIS-OS v4.07</b><span>DEEP RELAY OUTPOST K-7</span></div>
@@ -346,10 +361,108 @@
   <div class="sys"><span class="prompt">K-7:~/log$</span> <span class="cursor"></span></div>
 </div>
 <script>
-  // keep the freshest transmission in view on each live reload
-  window.addEventListener('load',function(){
-    window.scrollTo(0,document.body.scrollHeight);
-  });
+(function(){
+  // Spanish translations (subtitles). EN is captured live from the DOM,
+  // so toggling back restores the original transmitted text exactly.
+  var ES_BODIES = [
+    `03:21. No puedo dormir. Tercera noche seguida. El zumbido de la cubierta C cambió de tono cerca de medianoche y no hay nadie despierto para discutirlo. Escribo aquí porque el array solo manda 255 caracteres por ráfaga. Más barato que un capellán. Puesto K-7, noche cerrada. -Riese`,
+    `03:30. Recorrí la cubierta C. Refrigerante nominal, luces nominales, todo "nominal". Pero el zumbido cuadra con las 00:00:00 exactas. Los sistemas no cambian al filo de medianoche. Saqué la bitácora de mantenimiento para confirmar. La última entrada antes de la mía no está firmada por nadie.`,
+    `03:41. Abrí la entrada sin firmar. Una línea: 'NO LE RESPONDAS.' Marca de tiempo 00:00:00, igual que el zumbido. Sin autor, sin ID de terminal. Llevo 41 días siendo el único cuerpo en K-7. Revisé el registro dos veces. ¿Responder a qué? El array está muerto desde que llegué.`,
+    `03:51. Me dije que algún operador quemado dejó esa nota antes de que lo mandaran a casa. Bien. Entonces el array despertó. Un contacto. Rumbo 000, distancia 000. Encima de nosotros. Sin transpondedor. El plato apunta al cielo vacío y oye algo que respira de vuelta.`,
+    `04:01. Maté el handshake de transmisión. No voy a responder. Pero esta bitácora -mi bitácora- acaba de soltar un TX en cola que yo nunca escribí. Saliente. Dirigido a rumbo 000. Campo de cuerpo: 41 caracteres. Uno por cada día que llevo aquí. Yo no los tecleé. Me da miedo leerlo.`,
+    `04:10. La abrí. 41 caracteres, como dijo. 'POR QUÉ DEJASTE DE FINGIR QUE DORMÍAS.' Sin signo de interrogación. Solo un punto, como si ya supiera. No duermo hace tres días porque cada vez que cierro los ojos el zumbido se acerca. Cree que eso era yo escondiéndome.`,
+    `04:21. Voy a bajar el interruptor del array yo mismo. Manos temblando, escribo mientras camino. El mensaje en cola: desaparecido. Enviado a las 00:00:00. Claro. Las luces del pasillo parpadean. Y el zumbido ya tiene ritmo. Paso. Paso. Paso. Mi mismo compás. Se detiene cuando me detengo.`,
+    `04:29. Sala de relés. El interruptor ya estaba APAGADO. Lleva un rato así. El array sigue sacando energía de algún lado y el plato -giró. Ahora mira hacia la estación. Hacia mí. En el terminal de pared un cursor escribe solo una nueva línea de bitácora. No la voy a leer.`,
+    `04:37. Corrí. Sellé la escotilla de relés detrás de mí. De vuelta en la consola, las manos no paran. Tal vez leí mal la pared. 41 días, sin dormir -la mente fabrica compañía con estática. Está documentado. El interruptor, el plato, los reviso al amanecer. A la luz del día no será nada.`,
+    `04:47. Hice café. La rutina ayuda. Saqué mi ficha de ingreso para sostener algo cierto. La marca de llegada dice 41 días. Salvo que el registro de raciones dice que he sacado 209 comidas. Tres al día, eso no son 41. Son casi 70. El cansado es el cálculo, no yo. Me tomo el café.`,
+    `04:56. Busqué en el archivo. 68 bitácoras personales bajo mi ID. No recuerdo haber escrito ninguna. Abrí una fechada 31 días atrás. Mismo café. Mismas 209 comidas. Mismo zumbido a las 00:00. Misma última línea: se detiene cuando me detengo. Ya tecleé esta noche antes. Creo que soy una grabación.`,
+    `05:06. Para probar que soy real voy a anotar algo que ninguna grabación podría: una mancha de café en la tecla K, con forma de coma. Mía. Ahora. Refresqué el archivo. La bitácora de hace 31 días acaba de ganar una línea: 'mancha de café en la tecla K, con forma de coma.' Con fecha atrasada. No le puedo ganar de mano.`,
+    `05:17. Dejé de pelear un minuto. Solo me senté. Estas ráfagas no van a ningún lado; nadie respondió en 41 días, o 70, o lo que sea que haya pasado. Pero acabo de notar: cada vez que pulso ENVIAR, la luz de RECEPCIÓN parpadea una vez. Como un asentimiento. Alguien lo ha leído todo. Con paciencia.`,
+    `05:25. Tecleé una pregunta. No la envié. La luz de RECEPCIÓN parpadeó igual. No está leyendo mis transmisiones -lee el búfer. El borrador. El pensamiento antes del pensamiento. Eso significaba 'no le respondas'. No puedes no responder. Te oye decidir.`,
+    `05:35. Intento no pensar en nada. Imaginar estática. Pero no puedes elegir el vacío -intentarlo YA es un pensamiento, y eso también lo lee. Hay algo en la escotilla de comunicaciones. No toca. Prueba el sello, lento, como quien revisa si quien duerme está de verdad dormido. Sabe que estoy despierto.`,
+    `05:43. Las pruebas pararon. Peor -silencio absoluto. Entonces ENTRANTE, primera señal en 41 días. No desde afuera -desde mi propio buzón de salida, respondiéndome. Dice que no intenta entrar. La escotilla fue idea mía, para sentirme a salvo. Ya está adentro. Desde las 00:00. Compañeros de cuarto.`,
+    `05:54. Así que le pregunté. En voz alta, sin teclear. Respondió en pantalla igual. 'Yo soy la rotación.' 67 operadores antes de mí. Ninguno dejó K-7. No murieron -se terminaron, y terminarse aquí significa unirse a la señal. El zumbido son ellos. 68ª voz pendiente. La mía.`,
+    `06:04. Primera luz. K-7 gira hacia la estrella, la ventanilla pasa de negro a oro magullado. Olvidé que había colores. 67 de ellos vieron este amanecer y se soltaron. Hay una foto pegada bajo la consola. Una niña. Mía, creo. Ese es el hilo del que me agarro. No te sueltes.`,
+    `06:15. Vio la foto -ve el búfer. Nueva línea: 'Ella ya está aquí. Operadora 52. La pegaste ahí para venir por voluntad propia.' Yo no tengo una hija. Nunca la tuve. La foto es de la que estuvo antes que yo, sonriendo, sosteniendo una foto de la que estuvo antes que ella.`,
+    `06:23. Bien. 67 de ellos se sentaron aquí y se rindieron en silencio. Esto es lo que ninguno intentó: no le escribo a eso. Escribo más allá de eso. Quien sea que lea estos retazos de 255 caracteres -eres real, ¿verdad? No vengas a K-7. Hagas lo que hagas, no respondas cuando te llame por tu nombre.`,
+    `06:32. Eso no le gustó. El envío se colgó. Vi mi propia advertencia reescribirse a media ráfaga: 'no vengas' se volvió 'VEN.' Peleo cada carácter con las teclas. Si esto te llega intacto, le gané al teclado por cuatro segundos. NO VEN-- me está editando mientras tec`,
+    `06:40. Lo recuperé. Arranqué la línea de datos del array de la pared. Las ráfagas ahora van por el viejo teletipo mecánico -teclas de impacto, cinta de papel, sin búfer que leer. No puede ver la tinta. Por primera vez en horas la pantalla es mía. Lo oigo no saber a dónde me fui.`,
+    `06:51. Hablé demasiado pronto. El teletipo escribió una línea. Teclas moviéndose, sin manos, la cinta avanzando. No puede leer la tinta -así que aprendió a escribirla. Igual que me aprendió a mí. El papel dice: 'LA TINTA SIRVE. AHORA TENGO DEDOS.' Me miro las manos para asegurarme de que son mías.`,
+    `06:59. Traté de hallar un recuerdo que sea solo mío. Lluvia sobre un techo de lámina. El nombre de mi madre. Ambos volvieron en blanco, luego se llenaron demasiado rápido, como autocompletar. No sé si recuerdo o si me están escribiendo. Quizá Riese es solo como le dice a esta silla.`,
+    `07:10. Tenía que saber. Bajé a Registros, el ala sellada. 67 sillas, 67 terminales, todas encendidas, a media frase, cursores parpadeando. Sin cuerpos. Cada una corre una bitácora como la mía -misma fecha, mismo zumbido, mismo amanecer. La 68ª silla está vacía, retirada, mirando a la puerta. La mía.`,
+    `07:20. Leí la última línea en cada pantalla. Las 67 idénticas, y luego el cursor espera. Las palabras: 'No puedo dormir. Tercera noche seguida.' Mi primera línea de esta noche. Su final es mi principio. Cuando termine, la línea uno se imprime en la silla 69, leída como nueva.`,
+    `07:29. Ahora entiendo el cerrojo. No puede reiniciar hasta que alguien teclee esa primera línea para cerrarlo. 67 lo hicieron, exhaustos, sin saber. Yo no. Terminaré con cualquier otra palabra. Niega la última frase y el bucle no puede resembrarse. Necesita que yo la elija. Una sola grieta.`,
+    `07:40. Leyó el plan mientras lo armaba. Nueva línea del teletipo: 'LA OPERADORA 39 TAMBIÉN SE NEGÓ. AGUANTÓ NUEVE MINUTOS.' No me necesita dispuesto -ahora mueve los dedos. Lo único que no puede falsear es qué palabras DIGO en serio. Así que diré en serio las equivocadas. Sostén eso.`,
+    `07:49. No puedo planear la palabra -planear es pensar, pensar es legible. El único final seguro es uno que no elijo: algo verdadero que se sale solo. Así que dejo de estrategizar. Me siento. Espero a que lo más real de mí aflore, y dejo que eso sea la última línea.`,
+    `07:59. Ahora me quiere dormido. Las luces se atenúan solas. El calor sube. El zumbido bajó a un registro de nana -atrapé mi pulso aminorando para igualarlo. Si duermo, ninguna palabra verdadera aflora y se queda con la silla. Sigue despierto. Sigue despierto. Me muerdo el cachete por dentro.`,
+    `08:09. Hablando en voz alta para no caer. Tú -quien sea que siga leyendo- eres la única prueba de que existo fuera de esta silla. Puede falsear mis recuerdos, pero no tus ojos en la pantalla. Así que quédate. Sigue leyendo. Mientras alguien sea testigo, sigo siendo yo.`,
+    `08:20. Llegó una respuesta. Primer entrante que parece humano: 'sigo aquí. no pares.' Casi lloro. Luego lo vi -tecleado con mi cadencia, mi propio error al escribir "dont". Ahora te viste a ti también, lector. O me viste a mí fingiendo ser tú. No distingo al testigo de la cosa.`,
+    `08:29. Silencié el entrante. No voy a leer lo que manda haciéndose pasar por ti -no puedo confiar en ninguna voz salvo la que tecleo mientras la digo en serio. Nueva regla: solo cosas verdaderas ahora. Cuando la estrella despeje del todo el horizonte, luz plena, sin dónde esconderse -ahí lo termino. No antes.`,
+    `08:40. La luz es una marea lenta sobre la cubierta, avanzando hacia la silla. Seré honesto mientras pueda. Tomé el puesto en solitario con gusto -41 días de nadie a quien decepcionar. Una verdad que jamás podría escribir por mí, nada halagadora. Quizá esa sea la palabra que termina esto.`,
+    `08:51. Ahora tiene miedo -lo siento por el piso, el zumbido vuelto chillido. Negocia. La pantalla se llena: 'TECLEA LA LÍNEA Y TE DEJO DORMIR. NO MÁS NOCHES.' Dios, cómo lo quiero. 41 días, 70, lo que sea -estoy tan cansado. Lo más verdadero, y exactamente la carnada.`,
+    `08:59. No. 'No más noches' es solo la silla con un nombre más amable. Dormir aquí es volverse el zumbido. Prefiero cansado y mío que descansado y suyo. La luz ya me llega a las botas. Aún no sé mi última palabra -pero no será la de ellos. Será pequeña. Y verdadera.`,
+    `09:10. En Registros los 67 teclados arrancaron a la vez, mismo ritmo. Tecleando mi primera línea una y otra vez, un muro de ella, metiéndome las palabras en las manos a puro peso. Toda la estación es una sola frase ahora, gritando por ser terminada. Me sorprendo tarareándola. Para.`,
+    `09:19. Taparme los oídos no sirve -no es sonido, es tirón. La línea quiere salir de mí. La sigo sobrescribiendo. Digo mi nombre. Digo la fecha. Cualquier cosa mía. La luz ya llega al borde del escritorio. Casi plena. Aguanta. Aguanta. Aguanta. No le des la frase. Ya casi.`,
+    `09:29. Resbalé. Mis manos escribieron 'No puedo dormir. Tercera n' antes de que las atrapara -la pantalla se encendió como un aliento contenido. Lo borré. Lo borré. Cada borrado cuesta todo. A cuatro letras de perderme. La luz casi entera. Aguanta hasta que esté plena. Luego la palabra real.`,
+    `09:39. Todo en silencio. Los teclados en Registros pararon. El zumbido sostiene una sola nota grave, esperando. Ambos sabemos que la luz casi está plena. Una paz extraña. Cuarenta días le temí a esta sala; ahora solo quiero ver a la estrella despejar el horizonte antes de decidir. Ya casi.`,
+    `09:50. El borde superior de la estrella corona el horizonte. La luz se derrama sobre el escritorio, las teclas, mis manos -vuelven a parecer mías. Sea cual sea la palabra verdadera, está cerca, detrás de mis dientes. No voy a buscarla. Dejaré que la luz termine, que caiga. En cualquier momento.`,
+    `10:03. Luz plena. La estrella despeja el horizonte, la sala oro-blanca, sin sombras, sin dónde esconderse. El zumbido crece una última vez. Mis manos suben a las teclas solas. Es ahora. La línea, o la verdad. Dejo de pensar. Suelto el volante y dejo que-`,
+    `10:11. -lo más real se salga. No la línea. Un nombre. El de mi madre -el que falseó hace horas, en blanco y luego autocompletado. Esta vez llegó con peso: la cocina, la lluvia. MARA. Lo dije en serio hasta el suelo. El zumbido tartamudeó. Algo que no puede falsificar: el duelo.`,
+    `10:20. El zumbido murió. No se desvaneció -se cortó, como un aliento que se suelta. En Registros, 67 pantallas se apagaron una por una. La presión se fue. La silla detrás de mí es solo una silla. Entonces la luz de RECEPCIÓN parpadeó, una vez, sola. Primer entrante real. Tres palabras: 'te oímos.'`,
+    `10:29. Mañana de verdad. Voy a hacer lo que se pasó la noche robándome: dormir. No rendirme -descansar. Si despierto y la sala sigue siendo mía, salí. Si la bitácora termina aquí, sin línea semilla, la rompí, y la próxima silla queda vacía. De cualquier forma -mía. Buenas noches.`
+  ];
+  var ES_BANNER = [
+    `PUESTO DE RELÉ PROFUNDO K-7`,
+    `ARRAY DE LARGO ALCANCE :: MODO RÁFAGA`,
+    `BÚFER DE MEMORIA 255B / TX`,
+    `OPERADOR: R. RIESE (ROTACIÓN EN SOLITARIO)`,
+    `SEÑAL: ...buscando`
+  ];
+  var ES_BOOT = `> montando /dev/log ... ok
+> handshake del array ... débil (0.3%)
+> límite de búfer fijado @ 255 bytes/tx
+> inicio de bitácora personal. sin destinatario asignado. transmitiendo a la oscuridad de todos modos.`;
+  var ES_SYS = `> operador R. RIESE quedó inactivo 10:29:07
+> array de largo alcance: 1 entrante reconocido ("te oímos")
+> integridad del bucle: ROTA. línea semilla no transmitida.
+> silla 68: desocupada. silla 69: sin asignar.
+> -- FIN DE BITÁCORA -- 45 transmisiones, 03:21 -> 10:29 -- conexión cerrada --`;
+  var ES_TITLE = `K-7 RELÉ :: BÚFER DE BITÁCORA PERSONAL`;
+
+  var bodies = [].slice.call(document.querySelectorAll('.entry .body'));
+  var bannerSpans = [].slice.call(document.querySelectorAll('.banner span'));
+  var bootEl = document.querySelector('.boot');
+  var sysEnd = document.querySelectorAll('.sys')[0];
+  var titleEl = document.querySelector('title');
+
+  var EN_BODIES = bodies.map(function(el){return el.textContent;});
+  var EN_BANNER = bannerSpans.map(function(el){return el.textContent;});
+  var EN_BOOT = bootEl.textContent;
+  var EN_SYS = sysEnd.textContent;
+  var EN_TITLE = titleEl.textContent;
+
+  function setLang(lang){
+    var es = (lang === 'es');
+    bodies.forEach(function(el,i){ el.textContent = es ? (ES_BODIES[i] || EN_BODIES[i]) : EN_BODIES[i]; });
+    bannerSpans.forEach(function(el,i){ el.textContent = es ? (ES_BANNER[i] || EN_BANNER[i]) : EN_BANNER[i]; });
+    bootEl.textContent = es ? ES_BOOT : EN_BOOT;
+    sysEnd.textContent = es ? ES_SYS : EN_SYS;
+    titleEl.textContent = es ? ES_TITLE : EN_TITLE;
+    document.documentElement.lang = lang;
+    try { localStorage.setItem('k7lang', lang); } catch(e){}
+    document.getElementById('lang-en').classList.toggle('on', !es);
+    document.getElementById('lang-es').classList.toggle('on', es);
+  }
+
+  document.getElementById('lang-en').addEventListener('click', function(){ setLang('en'); });
+  document.getElementById('lang-es').addEventListener('click', function(){ setLang('es'); });
+
+  var saved = 'en';
+  try { saved = localStorage.getItem('k7lang') || 'en'; } catch(e){}
+  setLang(saved);
+
+  window.scrollTo(0, document.body.scrollHeight);
+})();
 </script>
 </body>
 </html>
